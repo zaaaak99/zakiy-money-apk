@@ -1,0 +1,65 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Siapkan proyek Android
+        run: |
+          flutter create . --org com.zakiy --project-name zakiy_money --platforms android
+          python3 - <<'PY'
+          import glob, pathlib, re, shutil
+          man = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          s = man.read_text()
+          perms = ["android.permission.INTERNET", "android.permission.USE_BIOMETRIC", "android.permission.CAMERA"]
+          add = "".join(f'\n    <uses-permission android:name="{p}"/>' for p in perms if p not in s)
+          s = re.sub(r"(<manifest[^>]*>)", lambda m: m.group(1) + add, s, count=1)
+          s = re.sub(r'android:label="[^"]*"', 'android:label="Zakiy Money"', s, count=1)
+          man.write_text(s)
+          for f in glob.glob("android/app/src/main/**/MainActivity.*", recursive=True):
+              p = pathlib.Path(f)
+              t = p.read_text()
+              t = t.replace("io.flutter.embedding.android.FlutterActivity", "io.flutter.embedding.android.FlutterFragmentActivity")
+              t = re.sub(r"\bFlutterActivity\b", "FlutterFragmentActivity", t)
+              p.write_text(t)
+              print("Patched", f)
+          for d in glob.glob("android/app/src/main/res/mipmap-*"):
+              shutil.copy("icon.png", d + "/ic_launcher.png")
+          print(s)
+          PY
+
+      - run: flutter pub get
+
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zakiy-money-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Rilis APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Zakiy Money APK ${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release.apk
