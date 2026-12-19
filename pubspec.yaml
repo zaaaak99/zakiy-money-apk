@@ -1,0 +1,17 @@
+name: zakiy_money
+description: Zakiy Money Management - aplikasi Android
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_inappwebview: ^6.1.5
+  local_auth: ^2.3.0
+  share_plus: ^10.1.4
+
+flutter:
+  uses-material-design: true
