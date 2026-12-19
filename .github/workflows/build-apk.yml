@@ -50,6 +50,15 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Perbaiki plugin WebView untuk Gradle baru
+        run: |
+          for d in "$PUB_CACHE" "$HOME/.pub-cache"; do
+            if [ -n "$d" ] && [ -d "$d" ]; then
+              find "$d" -path "*flutter_inappwebview*" -name "*.gradle*" -print -exec sed -i "s/proguard-android.txt/proguard-android-optimize.txt/g" {} +
+            fi
+          done
+          true
+
       - run: flutter build apk --release
 
       - uses: actions/upload-artifact@v4
